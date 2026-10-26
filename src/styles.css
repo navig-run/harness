@@ -786,16 +786,26 @@ button {
   overflow: hidden;
 }
 .switcher__input {
-  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
   height: 46px;
   padding: 0 14px;
-  border: 0;
   border-bottom: 1px solid var(--line);
+  color: var(--text-3);
+}
+.switcher__input input {
+  min-width: 0;
+  flex: 1;
+  border: 0;
   background: transparent;
   color: var(--text);
-  font-size: 14px;
+  font: 13.5px/1.2 var(--sans);
 }
-.switcher__input:focus {
+.switcher__input input::placeholder {
+  color: var(--text-3);
+}
+.switcher__input input:focus {
   outline: none;
 }
 .switcher__list {
@@ -812,6 +822,8 @@ button {
   border: 1px solid transparent;
   border-radius: var(--r);
   background: transparent;
+  color: var(--text);
+  font-family: inherit;
   text-align: left;
   cursor: pointer;
 }
@@ -828,6 +840,9 @@ button {
   text-transform: uppercase;
 }
 .switcher__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   min-width: 0;
   flex: 1;
 }

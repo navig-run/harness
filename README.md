@@ -21,6 +21,10 @@ The same run, with an owned DSH instance open in its own native window (authenti
 
 ![A managed DSH instance in its own window](artifacts/verification/dsh-window-restored.png)
 
+`Ctrl+K` searches connections, open windows and profiles in one list, with each connection's real health:
+
+![The Quick Switcher](artifacts/verification/quick-switcher.png)
+
 ## What actually works
 
 Everything in this list was exercised on a real machine against a real DSH 0.2.0-rc.2 install.

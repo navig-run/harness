@@ -56,6 +56,20 @@ Defect found by this run and fixed: the manager painted `stopped` / `0 supervise
 
 Known consequence, by design: force-killing the manager (Task Manager) leaves an owned server running, because `stopOwnedOnExit` defaults to off. It keeps serving, is no longer supervised, and can be re-attached from "Listening on this machine" on the Profiles view.
 
+## Two local profiles at once, window independence and the Quick Switcher
+
+Scenario: two `localManaged` connections seeded in `state.json` — `web` (`preferredPort: 18400`) and `navig` (`preferredPort: 18410`) — both `autoConnect: true`, one window record each; nothing running.
+
+| Step | Observed |
+|---|---|
+| Launch | the app spawned **two** children of its own PID: `--profile web --no-open --port 18400` (pid 65240) and `--profile navig --no-open --port 18410` (pid 38528); both listeners confirmed with `Get-NetTCPConnection` |
+| Windows | `web — NAVIG Harness` and `navig — NAVIG Harness` as separate native windows for the same app |
+| Sessions | the `navig` window opened on DSH's first-run "Preview Notice" while `web` showed its own home screen — the two connections really do hold different sessions, not one shared cookie jar. Three jars existed on disk: `sessions/11111111-…` (web), `sessions/22222222-…` (navig), `sessions/73bb1c5b-…` (the imported connection) |
+| Close one window | `WM_CLOSE` on the `navig` window left **both** node processes running (`keepRunning`), left the `web` window untouched, and pruned exactly one window record (2 → 1, the remaining one titled `web`) |
+| Quick Switcher | after focus, a real `Ctrl+K` keystroke (`keybd_event`) opened the palette: 3 connections with their live state (`Connected`, `Offline`, `Stopped`), the one open window, and the discovered profiles annotated web-capable or not |
+
+Defect found by that last step and fixed: the palette rows ran title and subtitle together, and the `esc` chip sat inside the text field, because `.switcher__input` was styled as if it were the `<input>` itself and `.switcher__text` was inline. `.switcher__input` is now a flex row around the icon, field and chip, and `.switcher__text` stacks title over subtitle. Evidence: `artifacts/verification/quick-switcher.png`, `artifacts/verification/window-web-profile.png`, `artifacts/verification/window-navig-profile.png`.
+
 ## Manual verification still outstanding (honest list)
 
 These were **not** executed, and are recorded as gaps rather than assumed:
@@ -63,5 +77,5 @@ These were **not** executed, and are recorded as gaps rather than assumed:
 - Attaching to an independently running remote DSH instance over HTTPS (no remote was provisioned for this build).
 - A real TLS failure against a bad certificate (classification is unit-tested by string match only).
 - Installing the plugin pack into a disposable profile end to end (the manifest parses and the CLI wrapper is unit-tested; the install path was not run against npm in this session because it mutates a real profile's dependency tree).
-- Restoring windows after a full restart with more than one connection open.
+- Restoring windows after a full restart with more than one connection open (the single-connection restore above is the one measured case; the two-profile run started from seeded records, not from a previous run's geometry).
 - Cross-instance cookie-replay attempts (isolation is structural and observed on disk, not attacked).
