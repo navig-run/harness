@@ -1,0 +1,52 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "NAVIG Harness",
+  "version": "0.1.0",
+  "identifier": "run.navig.harness",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "NAVIG Harness",
+        "width": 1180,
+        "height": 780,
+        "minWidth": 940,
+        "minHeight": 580,
+        "resizable": true,
+        "center": true,
+        "theme": "Dark",
+        "backgroundColor": "#0B0B0D"
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "publisher": "NAVIG",
+    "copyright": "Copyright (c) 2026 NAVIG contributors. Not an official DeepSeek release.",
+    "category": "DeveloperTool",
+    "shortDescription": "Multi-instance desktop manager for DeepSeek Harness",
+    "longDescription": "NAVIG Harness connects to local and remote DeepSeek Harness instances, manages local profiles and the processes it starts, and opens independent native windows with isolated browser sessions.",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": ["English"]
+      }
+    }
+  }
+}

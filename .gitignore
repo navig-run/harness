@@ -1,0 +1,21 @@
+node_modules/
+dist/
+dist-ssr/
+*.local
+.vite/
+
+# Rust build output
+src-tauri/target/
+src-tauri/gen/
+
+# Editor / OS noise
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Local verification scratch
+artifacts/tmp/
+*.log
+!artifacts/verification/*.png

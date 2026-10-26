@@ -1,0 +1,79 @@
+{
+  "_comment": "Example of the persisted registry. Real files live at %APPDATA%\\run.navig.harness\\state.json. Never put a password, cookie or ?token= URL in this file — tokens are held in memory only.",
+  "schemaVersion": 1,
+  "connections": [
+    {
+      "id": "3f0c9a64-6d1a-4d7e-9a3e-2b1c4f5a6d70",
+      "name": "web (managed)",
+      "kind": "localManaged",
+      "endpoint": null,
+      "profile": "web",
+      "preferredPort": 18400,
+      "windowBehavior": "focusExisting",
+      "closeBehavior": "keepRunning",
+      "autoConnect": true,
+      "favorite": true,
+      "tags": ["local", "default"],
+      "health": { "state": "unknown" },
+      "createdAt": 1761436800000,
+      "updatedAt": 1761436800000
+    },
+    {
+      "id": "8d2e5b10-2c44-4a7b-8f01-9b6d7c3e5a21",
+      "name": "navig profile",
+      "kind": "localManaged",
+      "endpoint": null,
+      "profile": "navig",
+      "windowBehavior": "newWindow",
+      "closeBehavior": "keepRunning",
+      "autoConnect": false,
+      "favorite": false,
+      "tags": ["local"],
+      "health": { "state": "unknown" },
+      "createdAt": 1761436800000,
+      "updatedAt": 1761436800000
+    },
+    {
+      "id": "c1a7f904-55d2-4e88-9c33-0e2f4a6b8d19",
+      "name": "attached instance",
+      "kind": "localExisting",
+      "endpoint": "http://127.0.0.1:3080/",
+      "profile": null,
+      "windowBehavior": "focusExisting",
+      "closeBehavior": "keepRunning",
+      "autoConnect": false,
+      "favorite": false,
+      "tags": ["attached"],
+      "health": { "state": "unknown" },
+      "createdAt": 1761436800000,
+      "updatedAt": 1761436800000
+    },
+    {
+      "id": "6b4d8e02-93a1-4f56-b7c8-1d2e3f405162",
+      "name": "remote via tunnel",
+      "kind": "remoteTunnel",
+      "endpoint": "https://harness.example.internal/",
+      "profile": null,
+      "windowBehavior": "newWindow",
+      "closeBehavior": "keepRunning",
+      "autoConnect": false,
+      "favorite": false,
+      "tags": ["remote", "tunnel"],
+      "health": { "state": "unknown" },
+      "createdAt": 1761436800000,
+      "updatedAt": 1761436800000
+    }
+  ],
+  "windows": [],
+  "settings": {
+    "restoreWindows": true,
+    "stablePorts": true,
+    "runInTray": true,
+    "stopOwnedOnExit": false,
+    "launchTimeoutMs": 60000,
+    "probeTimeoutMs": 4000,
+    "defaultConnectionId": "3f0c9a64-6d1a-4d7e-9a3e-2b1c4f5a6d70",
+    "globalHotkey": "Control+Alt+Space"
+  },
+  "legacy": null
+}

@@ -1,0 +1,76 @@
+{
+  "schemaVersion": 1,
+  "id": "navig-default",
+  "name": "NAVIG Default",
+  "version": "0.1.0",
+  "dshRange": ">=0.2.0-rc.2, <0.3.0-0",
+  "profilePrefix": "navig-harness-",
+  "description": "The curated NAVIG plugin set for a managed DeepSeek Harness profile. Every entry is optional at the profile level: the profile boots and serves the web UI with none of them installed.",
+  "notes": [
+    "Compatibility is asserted against the DSH version recorded in this manifest and re-checked at install time by the upstream CLI, which refuses a plugin whose peer dependencies do not accept the running runtime.",
+    "Installation writes to a NAVIG-managed profile only. Plugins the operator installed by hand are never removed or downgraded.",
+    "Nothing in this pack is redistributed with the application: each entry is fetched from its own registry by the operator's own pnpm."
+  ],
+  "entries": [
+    {
+      "name": "dsh-mcp-panel",
+      "version": "0.6.29",
+      "source": "npm",
+      "required": true,
+      "license": "Apache-2.0",
+      "redistributable": true,
+      "description": "Manage MCP servers from inside the DSH web UI.",
+      "homepage": "https://www.npmjs.com/package/dsh-mcp-panel"
+    },
+    {
+      "name": "@nanmicoder/dsh-agent-teams",
+      "version": "0.1.26",
+      "source": "npm",
+      "required": true,
+      "license": "MIT",
+      "redistributable": true,
+      "description": "Run a small team of agents inside one DSH session.",
+      "homepage": "https://www.npmjs.com/package/@nanmicoder/dsh-agent-teams"
+    },
+    {
+      "name": "dsh-ui-ux-pro-max",
+      "version": "1.4.1",
+      "source": "npm",
+      "required": false,
+      "license": "MIT",
+      "redistributable": true,
+      "description": "Design-system advice and UI review tools for frontend work.",
+      "homepage": "https://www.npmjs.com/package/dsh-ui-ux-pro-max"
+    },
+    {
+      "name": "dsh-notify-me",
+      "version": "1.14.2",
+      "source": "npm",
+      "required": false,
+      "license": null,
+      "redistributable": true,
+      "description": "Desktop notifications when a long agent turn finishes.",
+      "homepage": "https://www.npmjs.com/package/dsh-notify-me"
+    },
+    {
+      "name": "dsh-ops",
+      "version": "0.4.1",
+      "source": "npm",
+      "required": false,
+      "license": null,
+      "redistributable": true,
+      "description": "Host operations tooling exposed as DSH tools.",
+      "homepage": "https://www.npmjs.com/package/dsh-ops"
+    },
+    {
+      "name": "sage-mem",
+      "version": "1.9.0",
+      "source": "npm",
+      "required": false,
+      "license": null,
+      "redistributable": true,
+      "description": "Durable project memory for agent sessions.",
+      "homepage": "https://www.npmjs.com/package/sage-mem"
+    }
+  ]
+}
