@@ -9,9 +9,11 @@ Everything below was executed on 2026-10-26 on Windows 11 (x64), against the loc
 | TypeScript | `npx tsc --noEmit` | clean |
 | Frontend tests | `npx vitest run` | **18 passed** (2 files: `hotkeys.test.ts`, `ui.test.ts`) |
 | Frontend build | `npm run build` | `dist/assets/index-*.css` 12.95 kB, `index-*.js` 275.80 kB (83.74 kB gzip) |
-| Rust lint/build | `cargo check --all-targets` | clean, zero warnings |
+| Rust formatting | `cargo fmt --all -- --check` | clean |
+| Rust lint | `cargo clippy --all-targets -- -D warnings` | clean — CI runs exactly this, and it was failing before the last pass (`i64` casts, two derivable `Default` impls, three literal-bool asserts) |
+| Rust build | `cargo check --all-targets` | clean, zero warnings |
 | Rust tests | `cargo test` | **43 passed**, 0 failed |
-| Release build | `npm run tauri build` | release profile in 3m 41s; NSIS installer 2.17 MiB |
+| Release build | `npm run tauri build` | release profile in 2m 15s; NSIS installer 2.18 MiB |
 
 ## Real end-to-end run (debug binary, `--open web`)
 

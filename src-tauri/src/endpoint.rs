@@ -85,7 +85,10 @@ pub fn parse(input: &str) -> Result<ParsedEndpoint, EndpointError> {
     if let Some(scheme) = DENIED_SCHEMES.iter().find(|s| lower.starts_with(**s)) {
         return Err(EndpointError::new(
             "unsafeScheme",
-            format!("The `{}` scheme is not allowed.", scheme.trim_end_matches(':')),
+            format!(
+                "The `{}` scheme is not allowed.",
+                scheme.trim_end_matches(':')
+            ),
         ));
     }
 
@@ -219,7 +222,10 @@ mod tests {
 
     #[test]
     fn localhost_and_ipv6_are_loopback() {
-        assert_eq!(parse("localhost:4096").unwrap().url.as_str(), "http://localhost:4096/");
+        assert_eq!(
+            parse("localhost:4096").unwrap().url.as_str(),
+            "http://localhost:4096/"
+        );
         let v6 = parse("[::1]:7000").unwrap();
         assert_eq!(v6.url.as_str(), "http://[::1]:7000/");
         assert!(is_loopback(&v6.url));
@@ -283,7 +289,10 @@ mod tests {
     fn empty_and_malformed_input_is_refused() {
         assert_eq!(parse("   ").unwrap_err().code, "empty");
         assert_eq!(parse("http://").unwrap_err().code, "invalidUrl");
-        assert_eq!(parse("https://exa mple.com").unwrap_err().code, "invalidUrl");
+        assert_eq!(
+            parse("https://exa mple.com").unwrap_err().code,
+            "invalidUrl"
+        );
     }
 
     #[test]

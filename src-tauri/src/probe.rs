@@ -72,7 +72,10 @@ fn classify_error(error: &reqwest::Error, timeout_ms: u64) -> HealthStatus {
     let chain = format!("{error:?}");
     let looks_tls = ["certificate", "tls", "ssl", "handshake"]
         .iter()
-        .any(|needle| text.to_ascii_lowercase().contains(needle) || chain.to_ascii_lowercase().contains(needle));
+        .any(|needle| {
+            text.to_ascii_lowercase().contains(needle)
+                || chain.to_ascii_lowercase().contains(needle)
+        });
     if looks_tls {
         return HealthStatus {
             state: HealthState::TlsError,

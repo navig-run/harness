@@ -6,7 +6,7 @@
 
 use crate::endpoint;
 use crate::model::{
-    AppState, Connection, ConnectionKind, LegacyImport, HealthState, HealthStatus, SCHEMA_VERSION,
+    AppState, Connection, ConnectionKind, HealthState, HealthStatus, LegacyImport, SCHEMA_VERSION,
 };
 use serde_json::Value;
 use std::fs;
@@ -44,8 +44,7 @@ impl Store {
     }
 
     fn stamp(&self, prefix: &str) -> PathBuf {
-        self.dir
-            .join(format!("{prefix}-{}.json", crate::now_ms()))
+        self.dir.join(format!("{prefix}-{}.json", crate::now_ms()))
     }
 
     pub fn load(&self) -> LoadReport {
@@ -110,7 +109,8 @@ impl Store {
         if let Ok(text) = fs::read_to_string(self.backup_path()) {
             if let Ok(value) = serde_json::from_str::<Value>(&text) {
                 if let Ok(state) = self.migrate(value) {
-                    warnings.push("Recovered the previous good state from state.json.bak.".to_string());
+                    warnings
+                        .push("Recovered the previous good state from state.json.bak.".to_string());
                     return LoadReport {
                         state,
                         recovery: Some("state.json.bak".to_string()),
@@ -148,20 +148,27 @@ impl Store {
     }
 
     pub fn save(&self, state: &AppState) -> Result<(), String> {
-        fs::create_dir_all(&self.dir).map_err(|e| format!("could not create {}: {e}", self.dir.display()))?;
-        let json = serde_json::to_vec_pretty(state).map_err(|e| format!("could not encode state: {e}"))?;
+        fs::create_dir_all(&self.dir)
+            .map_err(|e| format!("could not create {}: {e}", self.dir.display()))?;
+        let json =
+            serde_json::to_vec_pretty(state).map_err(|e| format!("could not encode state: {e}"))?;
         let tmp = self.dir.join("state.json.tmp");
         {
             use std::io::Write;
-            let mut file = fs::File::create(&tmp).map_err(|e| format!("could not open state.json.tmp: {e}"))?;
-            file.write_all(&json).map_err(|e| format!("could not write state.json.tmp: {e}"))?;
-            file.write_all(b"\n").map_err(|e| format!("could not write state.json.tmp: {e}"))?;
-            file.sync_all().map_err(|e| format!("could not flush state.json.tmp: {e}"))?;
+            let mut file = fs::File::create(&tmp)
+                .map_err(|e| format!("could not open state.json.tmp: {e}"))?;
+            file.write_all(&json)
+                .map_err(|e| format!("could not write state.json.tmp: {e}"))?;
+            file.write_all(b"\n")
+                .map_err(|e| format!("could not write state.json.tmp: {e}"))?;
+            file.sync_all()
+                .map_err(|e| format!("could not flush state.json.tmp: {e}"))?;
         }
         if self.state_path().exists() {
             let _ = fs::copy(self.state_path(), self.backup_path());
         }
-        fs::rename(&tmp, self.state_path()).map_err(|e| format!("could not replace state.json: {e}"))?;
+        fs::rename(&tmp, self.state_path())
+            .map_err(|e| format!("could not replace state.json: {e}"))?;
         Ok(())
     }
 
@@ -178,7 +185,11 @@ impl Store {
     /// Import the last target of the retired DSH Switch app exactly once.
     ///
     /// Only the URL is imported and it is explicitly unverified: the operator still has to test it.
-    pub fn import_legacy(&self, state: &mut AppState, local_appdata: &Path) -> Option<LegacyImport> {
+    pub fn import_legacy(
+        &self,
+        state: &mut AppState,
+        local_appdata: &Path,
+    ) -> Option<LegacyImport> {
         if state.legacy.is_some() {
             return None;
         }
@@ -210,7 +221,10 @@ impl Store {
             source: "dsh-switch/config.json".to_string(),
             imported_at: crate::now_ms(),
             connection_id: id,
-            note: format!("Imported the last target ({}) from the retired DSH Switch.", trimmed),
+            note: format!(
+                "Imported the last target ({}) from the retired DSH Switch.",
+                trimmed
+            ),
         };
         state.legacy = Some(import.clone());
         Some(import)
@@ -275,7 +289,11 @@ mod tests {
         let quarantined: Vec<_> = fs::read_dir(store.dir())
             .unwrap()
             .filter_map(Result::ok)
-            .filter(|e| e.file_name().to_string_lossy().starts_with("state.corrupt-"))
+            .filter(|e| {
+                e.file_name()
+                    .to_string_lossy()
+                    .starts_with("state.corrupt-")
+            })
             .collect();
         assert_eq!(quarantined.len(), 1, "the unusable file must be preserved");
         let _ = fs::remove_dir_all(store.dir());
@@ -293,7 +311,10 @@ mod tests {
         assert!(fs::read_dir(store.dir())
             .unwrap()
             .filter_map(Result::ok)
-            .any(|e| e.file_name().to_string_lossy().starts_with("state.corrupt-")));
+            .any(|e| e
+                .file_name()
+                .to_string_lossy()
+                .starts_with("state.corrupt-")));
         let _ = fs::remove_dir_all(store.dir());
     }
 
@@ -339,7 +360,11 @@ mod tests {
         );
         assert_eq!(state.connections[0].kind, ConnectionKind::RemoteDirect);
         assert_eq!(import.connection_id, state.connections[0].id);
-        assert!(store.dir().join("backups").join("legacy-dsh-switch-config.json").exists());
+        assert!(store
+            .dir()
+            .join("backups")
+            .join("legacy-dsh-switch-config.json")
+            .exists());
 
         // Second run is a no-op.
         assert!(store.import_legacy(&mut state, &local).is_none());

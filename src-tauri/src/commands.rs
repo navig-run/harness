@@ -8,8 +8,8 @@ use crate::endpoint::{self, EndpointError};
 use crate::model::{
     AppState, Connection, ConnectionKind, HealthState, HealthStatus, Settings, WindowRecord,
 };
-use crate::probe;
 use crate::packs;
+use crate::probe;
 use crate::profiles::{self, DshInstall, ProfileSummary};
 use crate::store::Store;
 use crate::supervisor::Supervisor;
@@ -84,7 +84,8 @@ impl AppRuntime {
                 .import_legacy(&mut state, std::path::Path::new(&local_appdata))
                 .is_some()
             {
-                warnings.push("Imported the last target of the retired DSH Switch app.".to_string());
+                warnings
+                    .push("Imported the last target of the retired DSH Switch app.".to_string());
                 let _ = store.save(&state);
             }
         }
@@ -252,7 +253,7 @@ pub fn mark_live(rt: &AppRuntime, connection_id: &str) -> Result<(), ApiError> {
         return Ok(());
     };
     target.last_port = port;
-    target.last_connected_at = Some(crate::now_ms() as i64);
+    target.last_connected_at = Some(crate::now_ms());
     target.health = HealthStatus::new(
         HealthState::Connected,
         if target.kind.owns_process() {
@@ -316,7 +317,9 @@ pub async fn get_state(rt: tauri::State<'_, AppRuntime>) -> Result<AppState, Api
 }
 
 #[tauri::command]
-pub async fn list_profiles(_rt: tauri::State<'_, AppRuntime>) -> Result<Vec<ProfileSummary>, ApiError> {
+pub async fn list_profiles(
+    _rt: tauri::State<'_, AppRuntime>,
+) -> Result<Vec<ProfileSummary>, ApiError> {
     Ok(profiles::discover(&profiles::dsh_home()))
 }
 
@@ -332,7 +335,9 @@ pub async fn create_profile(
         Ok(install) => match profiles::verify(&install, &created.name) {
             Ok(lines) => {
                 let mut summary = created;
-                summary.problem = Some(format!("Verified: DSH rendered {lines} configuration lines."));
+                summary.problem = Some(format!(
+                    "Verified: DSH rendered {lines} configuration lines."
+                ));
                 Ok(summary)
             }
             Err(error) => {
@@ -362,7 +367,10 @@ pub async fn save_connection(
         return Err(ApiError::new("nameRequired", "Give the connection a name."));
     }
     if name.len() > 80 {
-        return Err(ApiError::new("nameTooLong", "Keep the name under 80 characters."));
+        return Err(ApiError::new(
+            "nameTooLong",
+            "Keep the name under 80 characters.",
+        ));
     }
 
     let mut parsed_endpoint: Option<String> = None;
@@ -406,7 +414,9 @@ pub async fn save_connection(
             }
             profile = Some(found.name);
         }
-        ConnectionKind::LocalExisting | ConnectionKind::RemoteDirect | ConnectionKind::RemoteTunnel => {
+        ConnectionKind::LocalExisting
+        | ConnectionKind::RemoteDirect
+        | ConnectionKind::RemoteTunnel => {
             let raw = input.endpoint.trim();
             if raw.is_empty() {
                 return Err(ApiError::new(
@@ -435,7 +445,10 @@ pub async fn save_connection(
     };
     if let Some(id) = &input.id {
         if existing_index.is_none() {
-            return Err(ApiError::new("notFound", "That connection no longer exists."));
+            return Err(ApiError::new(
+                "notFound",
+                "That connection no longer exists.",
+            ));
         }
         let _ = id;
     }
@@ -475,7 +488,7 @@ pub async fn save_connection(
         .filter(|tag| !tag.is_empty())
         .take(8)
         .collect();
-    connection.updated_at = crate::now_ms() as i64;
+    connection.updated_at = crate::now_ms();
 
     match existing_index {
         Some(index) => state.connections[index] = connection.clone(),
@@ -554,11 +567,21 @@ pub async fn delete_connection(
 }
 
 #[tauri::command]
-pub async fn set_default(rt: tauri::State<'_, AppRuntime>, id: Option<String>) -> Result<(), ApiError> {
+pub async fn set_default(
+    rt: tauri::State<'_, AppRuntime>,
+    id: Option<String>,
+) -> Result<(), ApiError> {
     let mut state = rt.read()?.clone();
     if let Some(id) = &id {
-        if !state.connections.iter().any(|connection| &connection.id == id) {
-            return Err(ApiError::new("notFound", "That connection no longer exists."));
+        if !state
+            .connections
+            .iter()
+            .any(|connection| &connection.id == id)
+        {
+            return Err(ApiError::new(
+                "notFound",
+                "That connection no longer exists.",
+            ));
         }
     }
     state.settings.default_connection_id = id;
@@ -577,7 +600,7 @@ pub async fn toggle_favorite(
         .find_mut(&id)
         .ok_or_else(|| ApiError::new("notFound", "That connection no longer exists."))?;
     connection.favorite = !connection.favorite;
-    connection.updated_at = crate::now_ms() as i64;
+    connection.updated_at = crate::now_ms();
     let updated = connection.clone();
     rt.save(&state)?;
     *rt.read()? = state;
@@ -617,11 +640,15 @@ pub async fn test_connection(
     } else if connection.kind == ConnectionKind::LocalManaged {
         HealthStatus {
             state: HealthState::Stopped,
-            checked_at: Some(crate::now_ms() as i64),
+            checked_at: Some(crate::now_ms()),
             detail: Some("Not started. Use Connect to launch the profile.".to_string()),
         }
     } else {
-        match connection.endpoint.as_deref().and_then(|raw| Url::parse(raw).ok()) {
+        match connection
+            .endpoint
+            .as_deref()
+            .and_then(|raw| Url::parse(raw).ok())
+        {
             Some(base) => {
                 let token = rt.pending_token(&connection.id);
                 probe::probe(&base, token.as_deref(), timeout_ms)
@@ -638,7 +665,7 @@ pub async fn test_connection(
     if let Some(target) = state.connections.iter_mut().find(|c| c.id == id) {
         target.health = health.clone();
         if health.state == HealthState::Connected || health.state == HealthState::AuthRequired {
-            target.last_connected_at = Some(crate::now_ms() as i64);
+            target.last_connected_at = Some(crate::now_ms());
         }
     }
     rt.save(&state)?;
@@ -672,7 +699,13 @@ pub async fn connect(
     };
 
     let info = start_connection(rt.inner(), &connection, &settings)?;
-    open_window_for(&app, rt.inner(), &connection, None, OpenWindowMode::RespectPreference)?;
+    open_window_for(
+        &app,
+        rt.inner(),
+        &connection,
+        None,
+        OpenWindowMode::RespectPreference,
+    )?;
     Ok(info)
 }
 
@@ -693,10 +726,9 @@ pub fn start_connection(
                 started_at: rt.supervisor.started_at(&connection.id).unwrap_or(0),
             }
         } else {
-            let profile = connection
-                .profile
-                .clone()
-                .ok_or_else(|| ApiError::new("profileRequired", "This connection has no profile."))?;
+            let profile = connection.profile.clone().ok_or_else(|| {
+                ApiError::new("profileRequired", "This connection has no profile.")
+            })?;
             let install = profiles::locate().map_err(|error| ApiError::new("dshMissing", error))?;
             let launch = rt
                 .supervisor
@@ -715,7 +747,7 @@ pub fn start_connection(
                 pid: launch.pid,
                 port: launch.port,
                 url: launch.url,
-                started_at: crate::now_ms() as i64,
+                started_at: crate::now_ms(),
             }
         }
     } else {
@@ -738,7 +770,7 @@ pub fn start_connection(
             pid: 0,
             port: parsed.url.port_or_known_default().unwrap_or(0),
             url: endpoint::display(&parsed.url),
-            started_at: crate::now_ms() as i64,
+            started_at: crate::now_ms(),
         }
     };
 
@@ -747,7 +779,7 @@ pub fn start_connection(
         let mut state = rt.read()?.clone();
         if let Some(target) = state.connections.iter_mut().find(|c| c.id == connection.id) {
             target.last_port = Some(info.port);
-            target.last_connected_at = Some(crate::now_ms() as i64);
+            target.last_connected_at = Some(crate::now_ms());
             target.health = HealthStatus::new(
                 HealthState::Connected,
                 if connection.kind.owns_process() {
@@ -775,7 +807,7 @@ pub async fn disconnect(
     if let Some(target) = state.connections.iter_mut().find(|c| c.id == id) {
         target.health = HealthStatus {
             state: HealthState::Stopped,
-            checked_at: Some(crate::now_ms() as i64),
+            checked_at: Some(crate::now_ms()),
             detail: Some(if stopped {
                 "Disconnected; the process NAVIG Harness started was stopped.".to_string()
             } else {
@@ -867,19 +899,24 @@ pub fn open_window_for(
         record.height = previous.height;
     }
     let sessions = rt.sessions_dir().join(&connection.id);
-    std::fs::create_dir_all(&sessions)
-        .map_err(|e| ApiError::new("sessionDir", format!("Could not create the session store: {e}")))?;
+    std::fs::create_dir_all(&sessions).map_err(|e| {
+        ApiError::new(
+            "sessionDir",
+            format!("Could not create the session store: {e}"),
+        )
+    })?;
 
     let allowed = url.clone();
     let width = f64::from(record.width.unwrap_or(1180)).clamp(760.0, 8000.0);
     let height = f64::from(record.height.unwrap_or(820)).clamp(520.0, 8000.0);
-    let mut builder = WebviewWindowBuilder::new(app, &record.label, WebviewUrl::External(url.clone()))
-        .title(format!("{} — NAVIG Harness", connection.name))
-        .inner_size(width, height)
-        .min_inner_size(760.0, 520.0)
-        .data_directory(sessions)
-        .on_navigation(move |candidate| endpoint::same_origin(candidate, &allowed))
-        .on_new_window(|_, _| tauri::webview::NewWindowResponse::Deny);
+    let mut builder =
+        WebviewWindowBuilder::new(app, &record.label, WebviewUrl::External(url.clone()))
+            .title(format!("{} — NAVIG Harness", connection.name))
+            .inner_size(width, height)
+            .min_inner_size(760.0, 520.0)
+            .data_directory(sessions)
+            .on_navigation(move |candidate| endpoint::same_origin(candidate, &allowed))
+            .on_new_window(|_, _| tauri::webview::NewWindowResponse::Deny);
     if let (Some(x), Some(y)) = (record.x, record.y) {
         builder = builder.position(f64::from(x), f64::from(y));
     }
@@ -910,9 +947,7 @@ fn live_window_of(app: &AppHandle, rt: &AppRuntime, connection_id: &str) -> Opti
     state
         .windows
         .iter()
-        .find(|record| {
-            record.connection_id == connection_id && windows.contains_key(&record.label)
-        })
+        .find(|record| record.connection_id == connection_id && windows.contains_key(&record.label))
         .cloned()
 }
 
@@ -1046,10 +1081,16 @@ pub async fn update_settings(
 }
 
 #[tauri::command]
-pub async fn reveal_profile(_rt: tauri::State<'_, AppRuntime>, name: String) -> Result<String, ApiError> {
+pub async fn reveal_profile(
+    _rt: tauri::State<'_, AppRuntime>,
+    name: String,
+) -> Result<String, ApiError> {
     let path = profiles::dsh_home().join("profiles").join(&name);
     if !path.is_dir() {
-        return Err(ApiError::new("notFound", "That profile directory does not exist."));
+        return Err(ApiError::new(
+            "notFound",
+            "That profile directory does not exist.",
+        ));
     }
     let opened = std::process::Command::new("explorer")
         .arg(&path)
@@ -1071,15 +1112,17 @@ pub async fn open_data_dir(rt: tauri::State<'_, AppRuntime>) -> Result<String, A
     std::process::Command::new("explorer")
         .arg(&path)
         .spawn()
-        .map_err(|e| ApiError::new("revealFailed", format!("Could not open the data folder: {e}")))?;
+        .map_err(|e| {
+            ApiError::new(
+                "revealFailed",
+                format!("Could not open the data folder: {e}"),
+            )
+        })?;
     Ok(path.display().to_string())
 }
 
 #[tauri::command]
-pub async fn stop_managed(
-    rt: tauri::State<'_, AppRuntime>,
-    id: String,
-) -> Result<bool, ApiError> {
+pub async fn stop_managed(rt: tauri::State<'_, AppRuntime>, id: String) -> Result<bool, ApiError> {
     let connection = {
         let state = rt.read()?;
         state.find(&id).cloned()
@@ -1180,7 +1223,12 @@ pub async fn export_pack(rt: tauri::State<'_, AppRuntime>) -> Result<String, Api
     std::process::Command::new("explorer")
         .arg(&dir)
         .spawn()
-        .map_err(|e| ApiError::new("revealFailed", format!("Could not open the pack folder: {e}")))?;
+        .map_err(|e| {
+            ApiError::new(
+                "revealFailed",
+                format!("Could not open the pack folder: {e}"),
+            )
+        })?;
     Ok(path.display().to_string())
 }
 
@@ -1188,15 +1236,21 @@ pub async fn export_pack(rt: tauri::State<'_, AppRuntime>) -> Result<String, Api
 /// the surface without leaving the tray behind.
 #[tauri::command]
 pub async fn hide_manager(window: tauri::WebviewWindow) -> Result<(), ApiError> {
-    window
-        .hide()
-        .map_err(|e| ApiError::new("windowFailed", format!("Could not hide the manager window: {e}")))
+    window.hide().map_err(|e| {
+        ApiError::new(
+            "windowFailed",
+            format!("Could not hide the manager window: {e}"),
+        )
+    })
 }
 
 /// Reload the manager's own webview (development aid, also Ctrl+R inside the manager).
 #[tauri::command]
 pub async fn reload_manager(window: tauri::WebviewWindow) -> Result<(), ApiError> {
-    window
-        .reload()
-        .map_err(|e| ApiError::new("windowFailed", format!("Could not reload the manager window: {e}")))
+    window.reload().map_err(|e| {
+        ApiError::new(
+            "windowFailed",
+            format!("Could not reload the manager window: {e}"),
+        )
+    })
 }

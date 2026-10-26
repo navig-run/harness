@@ -57,8 +57,13 @@ fn setup_tray(app: &tauri::AppHandle) -> Result<(), Box<dyn std::error::Error>> 
     use tauri::tray::TrayIconBuilder;
 
     let show = MenuItem::with_id(app, "show", "Show NAVIG Harness", true, None::<&str>)?;
-    let default_window =
-        MenuItem::with_id(app, "default-window", "New window (default)", true, None::<&str>)?;
+    let default_window = MenuItem::with_id(
+        app,
+        "default-window",
+        "New window (default)",
+        true,
+        None::<&str>,
+    )?;
     let quit = MenuItem::with_id(app, "quit", "Quit NAVIG Harness", true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&show, &default_window, &quit])?;
 
@@ -112,7 +117,10 @@ fn open_default(app: &tauri::AppHandle) {
         }
     };
     if let Err(error) = commands::start_connection(rt.inner(), &connection, &settings) {
-        eprintln!("navig-harness: could not start {}: {}", connection.name, error.message);
+        eprintln!(
+            "navig-harness: could not start {}: {}",
+            connection.name, error.message
+        );
         return;
     }
     if let Err(error) = commands::open_window_for(
@@ -218,7 +226,10 @@ fn restore_windows(app: tauri::AppHandle) {
         }
         // Restore is finished, so any record still without a live window is genuinely unrestorable.
         if let Err(error) = commands::prune_windows(&app, rt.inner()) {
-            eprintln!("navig-harness: could not prune window records: {}", error.message);
+            eprintln!(
+                "navig-harness: could not prune window records: {}",
+                error.message
+            );
         }
         // The manager painted before this thread ran; tell it to re-read what just changed.
         if let Err(error) = app.emit("state-changed", ()) {
@@ -292,7 +303,11 @@ fn persist_geometry(app: &tauri::AppHandle, label: &str) {
         Ok(state) => state,
         Err(_) => return,
     };
-    if let Some(record) = state.windows.iter_mut().find(|record| record.label == label) {
+    if let Some(record) = state
+        .windows
+        .iter_mut()
+        .find(|record| record.label == label)
+    {
         if let Some(position) = position {
             record.x = Some((f64::from(position.x) / scale).round() as i32);
             record.y = Some((f64::from(position.y) / scale).round() as i32);

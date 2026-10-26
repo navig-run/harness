@@ -191,7 +191,11 @@ impl Supervisor {
 
     /// The authenticated URL for opening a webview. Never returned over IPC.
     pub fn authed_url(&self, connection_id: &str) -> Option<Url> {
-        self.running.lock().ok()?.get(connection_id).map(|p| p.authed_url.clone())
+        self.running
+            .lock()
+            .ok()?
+            .get(connection_id)
+            .map(|p| p.authed_url.clone())
     }
 
     /// The in-memory one-time token, for a probe that needs an authenticated exchange.
@@ -208,8 +212,12 @@ impl Supervisor {
             .lock()
             .ok()
             .and_then(|map| {
-                map.get(connection_id)
-                    .and_then(|p| p.logs.lock().ok().map(|lines| lines.iter().cloned().collect()))
+                map.get(connection_id).and_then(|p| {
+                    p.logs
+                        .lock()
+                        .ok()
+                        .map(|lines| lines.iter().cloned().collect())
+                })
             })
             .unwrap_or_default()
     }
@@ -236,9 +244,7 @@ impl Supervisor {
         let port_arg = pick_port(preferred_port).unwrap_or(0);
         push_log(
             &logs,
-            format!(
-                "launch: dsh --profile {profile} --no-open --port {port_arg} --host 127.0.0.1"
-            ),
+            format!("launch: dsh --profile {profile} --no-open --port {port_arg} --host 127.0.0.1"),
         );
 
         let mut command = Command::new(&install.node);
@@ -258,11 +264,7 @@ impl Supervisor {
         no_window(&mut command);
 
         let mut child = command.spawn().map_err(|e| {
-            LaunchError::new(
-                "spawnFailed",
-                format!("Could not start DSH: {e}"),
-                &logs,
-            )
+            LaunchError::new("spawnFailed", format!("Could not start DSH: {e}"), &logs)
         })?;
         let pid = child.id();
 
@@ -313,7 +315,9 @@ impl Supervisor {
                     return Err(LaunchError::new(
                         "exited",
                         match status {
-                            Some(status) => format!("DSH stopped before it printed its URL ({status})."),
+                            Some(status) => {
+                                format!("DSH stopped before it printed its URL ({status}).")
+                            }
                             None => "DSH stopped before it printed its URL.".to_string(),
                         },
                         &logs,
@@ -354,7 +358,10 @@ impl Supervisor {
         base.set_query(None);
         let port = base.port().unwrap_or(port_arg);
 
-        push_log(&logs, format!("ready: {} (pid {pid})", endpoint::display(&base)));
+        push_log(
+            &logs,
+            format!("ready: {} (pid {pid})", endpoint::display(&base)),
+        );
 
         // Keep draining stdout so the pipe never fills up and the child never blocks on write.
         let drain_logs = Arc::clone(&logs);
@@ -435,10 +442,7 @@ mod tests {
     #[test]
     fn redaction_hides_every_token_value() {
         let line = "dsh web: http://127.0.0.1:52154/?token=abcDEF-123_xyz";
-        assert_eq!(
-            redact(line),
-            "dsh web: http://127.0.0.1:52154/?token=***"
-        );
+        assert_eq!(redact(line), "dsh web: http://127.0.0.1:52154/?token=***");
         assert_eq!(
             redact("GET /?token=abc&x=1 done"),
             "GET /?token=***&x=1 done"
@@ -453,8 +457,9 @@ mod tests {
         assert_eq!(url.port(), Some(52154));
         assert_eq!(url.query(), Some("token=abc123"));
         // The LAN suffix is tolerated.
-        let lan = parse_ready("dsh web: http://127.0.0.1:8080/?token=x (LAN: http://10.0.0.2:8080/)")
-            .unwrap();
+        let lan =
+            parse_ready("dsh web: http://127.0.0.1:8080/?token=x (LAN: http://10.0.0.2:8080/)")
+                .unwrap();
         assert_eq!(lan.port(), Some(8080));
         assert!(parse_ready("dsh web authentication required").is_none());
         assert!(parse_ready("launch: dsh --profile web").is_none());
@@ -466,7 +471,10 @@ mod tests {
         let supervisor = Supervisor::new();
         assert!(!supervisor.is_running("nope"));
         assert!(supervisor.authed_url("nope").is_none());
-        assert_eq!(supervisor.stop("nope"), false, "stop must never touch unowned processes");
+        assert!(
+            !supervisor.stop("nope"),
+            "stop must never touch unowned processes"
+        );
     }
 
     #[test]
@@ -479,7 +487,11 @@ mod tests {
             "a port somebody is listening on must not be reused"
         );
         drop(listener);
-        assert_eq!(pick_port(Some(busy)), Some(busy), "a free preferred port is reused");
+        assert_eq!(
+            pick_port(Some(busy)),
+            Some(busy),
+            "a free preferred port is reused"
+        );
         let chosen = pick_port(None).expect("a stable port in range");
         assert!((STABLE_PORT_START..=STABLE_PORT_END).contains(&chosen));
     }

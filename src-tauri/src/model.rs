@@ -45,43 +45,34 @@ impl ConnectionKind {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum CloseBehavior {
     /// Leave the DSH process running when its windows close (default: the process is cheap and
     /// the session survives).
+    #[default]
     KeepRunning,
     /// Stop the process we started once its last window closes.
     StopProcess,
 }
 
-impl Default for CloseBehavior {
-    fn default() -> Self {
-        Self::KeepRunning
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum WindowBehavior {
     /// Focus an existing window for this connection instead of opening another one.
+    #[default]
     FocusExisting,
     /// Always open an additional window.
     NewWindow,
 }
 
-impl Default for WindowBehavior {
-    fn default() -> Self {
-        Self::FocusExisting
-    }
-}
-
 /// What a probe actually proved. `Connected` is only reported when the endpoint answered with a
 /// DSH frontend and no authentication was required; `AuthRequired` means a DSH web server
 /// answered but the request had no browser session.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum HealthState {
+    #[default]
     Unknown,
     Connected,
     /// A DSH web server answered 401 — compatible, but this client holds no session.
@@ -133,13 +124,6 @@ impl HealthStatus {
         }
     }
 }
-
-impl Default for HealthState {
-    fn default() -> Self {
-        Self::Unknown
-    }
-}
-
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

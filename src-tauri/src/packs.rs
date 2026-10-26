@@ -115,8 +115,8 @@ pub struct PackActionResult {
 const SUPPORTED_MANIFEST_SCHEMA: u32 = 1;
 
 fn parse_manifest() -> Result<PackManifest, String> {
-    let manifest: PackManifest =
-        serde_json::from_str(MANIFEST).map_err(|e| format!("the bundled pack manifest is invalid: {e}"))?;
+    let manifest: PackManifest = serde_json::from_str(MANIFEST)
+        .map_err(|e| format!("the bundled pack manifest is invalid: {e}"))?;
     if manifest.schema_version > SUPPORTED_MANIFEST_SCHEMA {
         return Err(format!(
             "The bundled pack manifest uses schema {}, but this build understands schema {} at most.",
@@ -126,7 +126,9 @@ fn parse_manifest() -> Result<PackManifest, String> {
     Ok(manifest)
 }
 
-fn declared_dependencies(profile_dir: &Path) -> (serde_json::Map<String, serde_json::Value>, Vec<String>) {
+fn declared_dependencies(
+    profile_dir: &Path,
+) -> (serde_json::Map<String, serde_json::Value>, Vec<String>) {
     let text = fs::read_to_string(profile_dir.join("package.json")).unwrap_or_default();
     let parsed: serde_json::Value = serde_json::from_str(&text).unwrap_or(serde_json::Value::Null);
     let deps = parsed
@@ -155,7 +157,11 @@ pub fn overview(profile: &str, dsh_version: Option<&str>) -> Result<PackOverview
 }
 
 /// `overview` with an explicit DSH home, so tests never have to mutate process environment.
-pub fn overview_in(home: &Path, profile: &str, dsh_version: Option<&str>) -> Result<PackOverview, String> {
+pub fn overview_in(
+    home: &Path,
+    profile: &str,
+    dsh_version: Option<&str>,
+) -> Result<PackOverview, String> {
     let manifest = parse_manifest()?;
     let profile_dir = home.join("profiles").join(profile);
     let (deps, bundles) = declared_dependencies(&profile_dir);
@@ -163,8 +169,13 @@ pub fn overview_in(home: &Path, profile: &str, dsh_version: Option<&str>) -> Res
 
     let mut warnings = Vec::new();
     if !profile_dir.is_dir() {
-        warnings.push(format!("Profile `{profile}` does not exist on this machine."));
-    } else if !bundles.iter().any(|bundle| bundle == profiles::WEB_APP_BUNDLE) {
+        warnings.push(format!(
+            "Profile `{profile}` does not exist on this machine."
+        ));
+    } else if !bundles
+        .iter()
+        .any(|bundle| bundle == profiles::WEB_APP_BUNDLE)
+    {
         warnings.push(format!(
             "Profile `{profile}` has no web bundle, so it cannot be served through the desktop window."
         ));
@@ -177,7 +188,10 @@ pub fn overview_in(home: &Path, profile: &str, dsh_version: Option<&str>) -> Res
     }
 
     let compatible = match dsh_version {
-        Some(version) => match (Version::parse(version), VersionReq::parse(&manifest.dsh_range)) {
+        Some(version) => match (
+            Version::parse(version),
+            VersionReq::parse(&manifest.dsh_range),
+        ) {
             (Ok(found), Ok(range)) => range.matches(&found),
             _ => false,
         },
@@ -237,7 +251,11 @@ pub fn overview_in(home: &Path, profile: &str, dsh_version: Option<&str>) -> Res
 /// `^0.6.29`, `~1.4.1`, `0.6.29` all describe the same declared version for our purposes.
 fn spec_version(spec: &str) -> Option<String> {
     let trimmed = spec.trim_start_matches(['^', '~', '=', 'v']).trim();
-    if trimmed.is_empty() || trimmed == "*" || trimmed.starts_with("file:") || trimmed.starts_with("link:") {
+    if trimmed.is_empty()
+        || trimmed == "*"
+        || trimmed.starts_with("file:")
+        || trimmed.starts_with("link:")
+    {
         return None;
     }
     Version::parse(trimmed).ok().map(|v| v.to_string())
@@ -400,7 +418,11 @@ pub fn apply(profile: &str) -> Result<Vec<PackActionResult>, String> {
     let runtime = profiles::locate()?;
     let overview = overview(&profile, runtime.version.as_deref())?;
     let mut done = Vec::new();
-    for status in overview.entries.iter().filter(|entry| entry.required && !entry.installed) {
+    for status in overview
+        .entries
+        .iter()
+        .filter(|entry| entry.required && !entry.installed)
+    {
         done.push(install(&profile, &status.name)?);
     }
     Ok(done)
@@ -410,8 +432,8 @@ pub fn apply(profile: &str) -> Result<Vec<PackActionResult>, String> {
 pub fn export_copy(dir: &Path) -> Result<PathBuf, String> {
     fs::create_dir_all(dir).map_err(|e| format!("could not create {}: {e}", dir.display()))?;
     let path = dir.join("navig-default.pack.json");
-    let mut file = fs::File::create(&path)
-        .map_err(|e| format!("could not write {}: {e}", path.display()))?;
+    let mut file =
+        fs::File::create(&path).map_err(|e| format!("could not write {}: {e}", path.display()))?;
     file.write_all(MANIFEST.as_bytes())
         .map_err(|e| format!("could not write {}: {e}", path.display()))?;
     Ok(path)
@@ -482,7 +504,11 @@ mod tests {
         assert!(overview.compatible);
         assert!(overview.entries.iter().all(|entry| !entry.installed));
         assert!(overview.warnings.is_empty(), "{:?}", overview.warnings);
-        let required = overview.entries.iter().filter(|entry| entry.required).count();
+        let required = overview
+            .entries
+            .iter()
+            .filter(|entry| entry.required)
+            .count();
         assert!(required >= 1);
         let _ = fs::remove_dir_all(&home);
     }

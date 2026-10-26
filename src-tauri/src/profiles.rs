@@ -17,7 +17,8 @@ pub const BASE_BUNDLE: &str = "@deepseek-ai/dsh-base";
 pub const MANAGED_PROFILE_PREFIX: &str = "navig-harness-";
 
 /// The patch layer template DSH itself writes for a fresh profile.
-pub const PROFILE_PATCH_TEMPLATE: &str = "# Your patch layer for this dsh profile, applied after every bundle layer:\n\
+pub const PROFILE_PATCH_TEMPLATE: &str =
+    "# Your patch layer for this dsh profile, applied after every bundle layer:\n\
 # a top-level YAML array of loader patch entries (id-targeted config\n\
 # overrides, disables, and insert lists; `!!js` expressions allowed).\n\
 []\n";
@@ -41,7 +42,6 @@ pub struct ProfileSummary {
     pub patch_bytes: u64,
     pub problem: Option<String>,
 }
-
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -178,7 +178,9 @@ pub fn create(home: &Path, raw_name: &str) -> Result<ProfileSummary, String> {
     let name = managed_name(raw_name)?;
     let dir = home.join("profiles").join(&name);
     if dir.exists() {
-        return Err(format!("A profile named `{name}` already exists; choose another name."));
+        return Err(format!(
+            "A profile named `{name}` already exists; choose another name."
+        ));
     }
     fs::create_dir_all(&dir).map_err(|e| format!("could not create {}: {e}", dir.display()))?;
 
@@ -290,7 +292,10 @@ pub fn locate() -> Result<DshInstall, String> {
                 home: dsh_home().display().to_string(),
             });
         }
-        tried.push(format!("{} (did not report a version)", candidate.display()));
+        tried.push(format!(
+            "{} (did not report a version)",
+            candidate.display()
+        ));
     }
     Err(format!(
         "The DSH CLI (@deepseek-ai/dsh) was not found. Looked in: {}",
@@ -327,7 +332,10 @@ pub fn verify(install: &DshInstall, profile: &str) -> Result<usize, String> {
     }
     let lines = stdout.lines().count();
     if lines < 10 || !stdout.contains("@deepseek-ai/dsh-web-app") {
-        return Err("DSH rendered a configuration without the web app; the profile is not web-capable.".to_string());
+        return Err(
+            "DSH rendered a configuration without the web app; the profile is not web-capable."
+                .to_string(),
+        );
     }
     Ok(lines)
 }
@@ -377,24 +385,35 @@ mod tests {
             package["dsh"]["profile"]["bundles"],
             serde_json::json!(["@deepseek-ai/dsh-base", "@deepseek-ai/dsh-web-app"])
         );
-        assert_eq!(fs::read_to_string(dir.join("cordis.patch.yml")).unwrap(), PROFILE_PATCH_TEMPLATE);
+        assert_eq!(
+            fs::read_to_string(dir.join("cordis.patch.yml")).unwrap(),
+            PROFILE_PATCH_TEMPLATE
+        );
         assert!(dir.join("pnpm-workspace.yaml").exists());
 
         // Second creation must refuse rather than rewrite.
         let err = create(&home, "demo").unwrap_err();
         assert!(err.contains("already exists"), "{err}");
-        assert_eq!(fs::read_to_string(dir.join("cordis.patch.yml")).unwrap(), PROFILE_PATCH_TEMPLATE);
+        assert_eq!(
+            fs::read_to_string(dir.join("cordis.patch.yml")).unwrap(),
+            PROFILE_PATCH_TEMPLATE
+        );
         let _ = fs::remove_dir_all(&home);
     }
 
     #[test]
     fn names_are_prefixed_and_validated() {
         assert_eq!(managed_name("Lab Two").unwrap(), "navig-harness-lab-two");
-        assert_eq!(managed_name("  ").is_err(), true);
-        assert_eq!(managed_name("desktop").is_err(), true);
+        assert!(managed_name("  ").is_err());
+        assert!(managed_name("desktop").is_err());
         assert_eq!(managed_name("lab_two").unwrap(), "navig-harness-lab_two");
-        assert_eq!(managed_name("navig-harness-demo").unwrap(), "navig-harness-demo");
-        assert!(managed_name("ok-name").unwrap().starts_with(MANAGED_PROFILE_PREFIX));
+        assert_eq!(
+            managed_name("navig-harness-demo").unwrap(),
+            "navig-harness-demo"
+        );
+        assert!(managed_name("ok-name")
+            .unwrap()
+            .starts_with(MANAGED_PROFILE_PREFIX));
         assert!(managed_name(&"x".repeat(60)).is_err());
     }
 
@@ -435,7 +454,9 @@ mod tests {
         fs::create_dir_all(profiles.join("navig-harness-x")).unwrap();
         fs::write(profiles.join("navig-harness-x").join("package.json"), "{}").unwrap();
         let found = discover(&home);
-        assert!(found.iter().any(|p| p.name == "navig-harness-x" && p.managed));
+        assert!(found
+            .iter()
+            .any(|p| p.name == "navig-harness-x" && p.managed));
         let _ = fs::remove_dir_all(&home);
     }
 }
