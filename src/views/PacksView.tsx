@@ -10,7 +10,13 @@ import type { Manager } from "../lib/useApp";
  * `dsh plugin` CLI and is restricted to profiles this app created, so a user's own profiles are
  * never touched.
  */
-export function PacksView({ manager }: { manager: Manager }) {
+export function PacksView({
+  manager,
+  onOpenProfiles,
+}: {
+  manager: Manager;
+  onOpenProfiles: () => void;
+}) {
   const { report, busy, act, notify, refresh } = manager;
   const managed = (report?.profiles ?? []).filter((profile) => profile.managed);
   const [profile, setProfile] = useState<string | null>(managed[0]?.name ?? null);
@@ -58,7 +64,11 @@ export function PacksView({ manager }: { manager: Manager }) {
             icon={<IconBox />}
             title="No managed profile yet"
             hint="The pack installs only into a profile whose name starts with navig-harness-. Create one in Profiles, then come back."
-          />
+          >
+            <button className="btn btn--primary" onClick={onOpenProfiles}>
+              Open Profiles
+            </button>
+          </Empty>
         ) : (
           <>
             <div className="field__row">

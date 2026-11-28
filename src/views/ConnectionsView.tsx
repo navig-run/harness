@@ -132,13 +132,18 @@ export function ConnectionsView({
                 <button
                   className="btn btn--primary"
                   disabled={busy === `connect:${selected.id}`}
+                  title={
+                    isRunning
+                      ? "Focus the window this connection already has open"
+                      : `Start or reach ${selected.name} and open its window`
+                  }
                   onClick={() =>
                     void act(`connect:${selected.id}`, () => api.connect(selected.id), {
                       success: `${selected.name} connected`,
                     })
                   }
                 >
-                  <IconPlay /> Connect
+                  <IconPlay /> {isRunning ? "Open window" : "Connect"}
                 </button>
                 <button
                   className="btn"

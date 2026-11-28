@@ -239,7 +239,7 @@ export default function App() {
         ) : null}
         {view === "profiles" ? <ProfilesView manager={manager} /> : null}
         {view === "windows" ? <WindowsView manager={manager} /> : null}
-        {view === "packs" ? <PacksView manager={manager} /> : null}
+        {view === "packs" ? <PacksView manager={manager} onOpenProfiles={() => setView("profiles")} /> : null}
         {view === "settings" ? <SettingsView manager={manager} /> : null}
 
         <footer className="statusbar">

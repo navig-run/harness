@@ -81,14 +81,24 @@ export function ProfilesView({ manager }: { manager: Manager }) {
           </button>
         </div>
         {report.dsh ? (
-          <div className="kv">
-            <div className="kv__k">Version</div>
-            <div className="kv__v mono">{report.dsh.version ?? "unknown"}</div>
-            <div className="kv__k">CLI</div>
-            <div className="kv__v mono">{shortPath(report.dsh.bin, 4)}</div>
-            <div className="kv__k">DSH home</div>
-            <div className="kv__v mono">{shortPath(report.dsh.home, 4)}</div>
-          </div>
+          <>
+            <div className="kv">
+              <div className="kv__k">Version</div>
+              <div className="kv__v mono">{report.dsh.version ?? "unknown"}</div>
+              <div className="kv__k">CLI</div>
+              <div className="kv__v mono">{shortPath(report.dsh.bin, 4)}</div>
+              <div className="kv__k">DSH home</div>
+              <div className="kv__v mono">{shortPath(report.dsh.home, 4)}</div>
+            </div>
+            <p className="note">
+              Every profile below is started with <em>this</em> CLI. If you also run DSH Desktop and it ships a
+              newer engine, that engine writes session logs this version cannot read — a window will then show
+              <span className="mono"> “written by a newer harness”</span>. Point
+              <span className="mono"> NAVIG_HARNESS_DSH_BIN </span> at a matching <span className="mono">
+              @deepseek-ai/dsh/lib/bin.js</span>, or give the manager its own <span className="mono">DSH_HOME</span>,
+              if the two must coexist.
+            </p>
+          </>
         ) : (
           <div className="banner" data-tone="bad">
             <div>
@@ -125,6 +135,15 @@ export function ProfilesView({ manager }: { manager: Manager }) {
               {profiles.map((profile) => {
                 const connection = connectionFor(profile);
                 const isRunning = connection ? running.has(connection.id) : false;
+                // A disabled button swallows pointer events, so the reason lives on a
+                // wrapping span: hover must explain the row the operator cannot use.
+                const startReason = profile.reserved
+                  ? "Managed by the DSH Desktop app — start it there, not here"
+                  : !profile.webCapable
+                    ? "This profile's bundles contain no web app, so there is nothing to open in a window"
+                    : isRunning
+                      ? "Focus the window this profile is already serving"
+                      : `Start ${profile.name} with ${report.dsh?.version ?? "the installed DSH"} and open its window`;
                 return (
                   <tr key={profile.name}>
                     <td>
@@ -151,17 +170,19 @@ export function ProfilesView({ manager }: { manager: Manager }) {
                       )}
                     </td>
                     <td className="table__actions">
-                      <button
-                        className="btn"
-                        disabled={!profile.webCapable || profile.reserved || busy === `start:${profile.name}`}
-                        onClick={() =>
-                          void act(`start:${profile.name}`, () => startProfile(profile), {
-                            reload: "full",
-                          })
-                        }
-                      >
-                        <IconPlay /> Start
-                      </button>
+                      <span className="tip" title={startReason}>
+                        <button
+                          className="btn"
+                          disabled={!profile.webCapable || profile.reserved || busy === `start:${profile.name}`}
+                          onClick={() =>
+                            void act(`start:${profile.name}`, () => startProfile(profile), {
+                              reload: "full",
+                            })
+                          }
+                        >
+                          <IconPlay /> {isRunning ? "Open window" : "Start"}
+                        </button>
+                      </span>
                       <button
                         className="btn btn--ghost"
                         onClick={() => void act(`reveal:${profile.name}`, () => api.revealProfile(profile.name))}
@@ -178,7 +199,9 @@ export function ProfilesView({ manager }: { manager: Manager }) {
         )}
         <p className="muted">
           Starting a profile creates one managed connection the first time and reuses it afterwards.
-          External instances are never stopped by this app.
+          External instances are never stopped by this app. Rows marked
+          <span className="mono"> no web UI </span> have no browser surface in their bundles, and rows marked
+          <span className="mono"> Electron </span> belong to DSH Desktop — neither can be started from here.
         </p>
       </div>
 

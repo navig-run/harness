@@ -412,9 +412,29 @@ button {
   color: var(--text);
   border-color: #3a3e46;
 }
+.tip {
+  display: inline-flex;
+}
+
+/* Explanatory paragraph: quieter than body copy, wider measure than a field hint. */
+.note {
+  margin-top: 10px;
+  max-width: 760px;
+  color: var(--text-2);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
 .btn:disabled {
-  opacity: 0.42;
-  cursor: default;
+  opacity: 0.3;
+  cursor: not-allowed;
+  /* A disabled control must not look like a dimmed version of a live one: drop the
+     border highlight and the label colour so it reads as inert at a glance. */
+  border-color: var(--line);
+  color: var(--text-3);
+}
+.btn:disabled svg {
+  opacity: 0.7;
 }
 .btn--primary {
   background: var(--accent);
