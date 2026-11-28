@@ -96,6 +96,8 @@ The tree was untouched between 2026-10-26 and 2026-11-28 (three commits, clean w
 
 Launch smoke test of that fresh build: one `navig-harness.exe` (pid 19896) and one child `node …bin.js --profile web --no-open --port 18400 --host 127.0.0.1` (pid 37424) listening on `127.0.0.1:18400`; windows `NAVIG Harness` and `web — NAVIG Harness`; the manager reported `running`, `connected`, "Started and owned by NAVIG Harness.", the launch line and `token=***` in the redacted log. Evidence: `artifacts/verification/reverify-manager.png`, `artifacts/verification/reverify-dsh.png`.
 
+The Settings view was captured on the final build as well (`artifacts/verification/settings-view.png`): lifecycle toggles, the two timing fields with their bounds, the global hotkey, the default-connection select, and the Diagnostics block reading real values from the running app (`NAVIG Harness 0.1.0`, data directory `C:\Users\subdose\AppData\Roaming\run.navig.harness`, DSH home `C:\Users\subdose\.dsh`, profiles path, DSH runtime `0.2.0-rc.2` with its `…\dsh\lib\bin.js` path, and the supervised connection id) plus "No startup warnings were recorded."
+
 Two findings from the re-run:
 
 1. **`autoConnect` only acts when a window is being restored.** `lib.rs` restores recorded windows and, for a `LocalManaged` record whose connection has `autoConnect`, launches the profile; a connection with no recorded window is not started at app open. The form label said "Start this connection when the app opens", which overstated it, and is now "Start this profile when its window is restored" — matching `docs/USER-GUIDE.md`.
@@ -127,3 +129,18 @@ Every DSH profile carries a `pnpm-workspace.yaml` (`packages: ['.']`), so the pr
 Measured: install 0.98 s, the test round trip 3.76 s, `package.json` inspected before and after each direction. The `#[ignore]` keeps `cargo test` offline and fast; the test is the record that this path works, and it is the reason a broken pack install cannot ship again.
 
 
+
+## Final installer for the committed tree (2026-11-28)
+
+After the pack-install fix and the TLS test landed (`6815d5a`), the release build was re-run so the shipped artifact matches the committed source:
+
+| Item | Value |
+|---|---|
+| Command | `npm run tauri build` |
+| Release profile | **2m 50s** |
+| Frontend | `dist/assets/index-3xo3DCah.js` 277.69 kB (84.49 kB gzip) |
+| Installer | `src-tauri/target/release/bundle/nsis/NAVIG Harness_0.1.0_x64-setup.exe` |
+| Size | **2,283,865 bytes** (2.18 MiB) |
+| SHA-256 | `1a89e5096c3d8d9e9a5abf28679cd47c6ba803e01ae4cb388c19fb19bc001696` |
+
+The earlier hash (`51F6DFD0…`) belongs to the pre-fix build and is superseded: a binary that cannot install a plugin from its own pack is not the artifact to publish.
