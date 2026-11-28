@@ -161,3 +161,19 @@ Building an installer is not the same as having one that installs. Measured roun
 `installMode` is `currentUser`, so nothing was written to a system location and no elevation was involved. The app's data directory (`%APPDATA%\run.navig.harness`) is intentionally left in place by the uninstaller; that is where connections and sessions live, and removing a program must not delete a user's registry of DSH instances.
 
 One cosmetic observation from the window enumeration: a helper window titled `run.navig.harness-siw` is created by the single-instance plugin. It is not shown to the user in normal use (the manager and DSH windows are the visible pair), and it is listed here rather than hidden because "there is an extra hidden window" is a fact about the app, not a defect to omit.
+
+## Two windows restored after a restart (2026-11-28)
+
+The earlier restore run had one recorded window, which left "does multi-window restore actually work" as a gap. It was closed by staging exactly that state: two `LocalManaged` connections (`web` preferred port 18400, `navig` preferred 18410, both `autoConnect`), two window records at known geometry — `web` 60,60 1180×800 and `navig` 420,120 1040×720 — with every health value reset to `unknown` and `lastConnectedAt` cleared, then starting the app once and waiting 45 s.
+
+| Thing | Observed |
+|---|---|
+| Processes | app pid 20116 with **two** children: `--profile web --port 18400` (pid 54100) and `--profile navig --port 18410` (pid 5552) |
+| Windows | `web — NAVIG Harness` at 75,75 **1493×1047** and `navig — NAVIG Harness` at 525,150 **1318×947** |
+| Geometry | both match the records in logical units × the 125 % DPI scale (1180×1.25≈1493, 1040×1.25≈1318, 420×1.25≈525), i.e. the app restores the size the user had, not a default |
+| Authentication | both windows came up **already signed in**, with no new token minted — the per-connection cookie jars survived the restart |
+| Persisted state after restore | 2 window records kept; `web` → `connected` port 18400; `navig` → `connected` port 18410; the imported DSH Switch connection stayed `unknown` |
+
+Evidence: `artifacts/verification/restore-two-windows-web.png` and `artifacts/verification/restore-two-windows-navig.png`. Note the red "Failed to load history … written by a newer harness" text inside the `navig` window: that is DSH refusing to open a session log created by a newer DSH build, which is the upstream engine's own message and has nothing to do with this app.
+
+Both children were stopped afterwards with their tree (`taskkill /PID … /T /F`) and the machine left with no `navig-harness` and no DSH node processes running.
