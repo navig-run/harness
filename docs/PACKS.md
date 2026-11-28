@@ -41,14 +41,16 @@ A pack is a **versioned, declarative list of DSH plugins** that NAVIG Harness ca
 3. The upstream CLI is invoked with typed arguments and no shell:
 
    ```
-   node <dsh bin> plugin --profile <managed-profile> add <name>@<version>
+   node <dsh bin> plugin --profile <managed-profile> add -w <name>@<version>
    ```
+
+   `-w` (`--workspace-root`) is required, not decorative: a DSH profile ships a `pnpm-workspace.yaml` declaring `packages: ['.']`, so the profile itself is a pnpm workspace root and pnpm refuses a root dependency change without it (`ERR_PNPM_ADDING_TO_ROOT`). Without the flag, every install failed; that was found by running a real install against a throwaway `DSH_HOME` and is recorded in `docs/VERIFICATION.md`.
 
    DSH's own peer-dependency checks, pnpm lockfile and risk prompts apply exactly as they do on the command line. This app never edits a profile file by hand.
 4. Output is written to `$DSH_HOME/logs/navig-harness-plugin-<time>.log` and the last 8 KiB is returned to the UI. (A file, not a pipe, so a chatty package manager cannot deadlock the app.) The run is bounded at 240 s.
 5. The profile's `package.json` is re-read and compared with what was requested; a mismatch between "the CLI said ok" and "the file says otherwise" is reported as a failure.
 
-Removal uses `plugin --profile <p> remove <name>`. Rollback is the DSH profile's own lockfile plus the pre-install `package.json`; if an install fails halfway, re-run the install or remove the entry — the app does not silently mutate anything else.
+Removal uses `plugin --profile <p> remove -w <name>`. Rollback is the DSH profile's own lockfile plus the pre-install `package.json`; if an install fails halfway, re-run the install or remove the entry — the app does not silently mutate anything else.
 
 ## The default pack
 

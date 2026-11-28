@@ -75,10 +75,10 @@ Defect found by that last step and fixed: the palette rows ran title and subtitl
 These were **not** executed, and are recorded as gaps rather than assumed:
 
 - Attaching to an independently running remote DSH instance over HTTPS (no remote was provisioned for this build).
-- A real TLS failure against a bad certificate (classification is unit-tested by string match only).
-- Installing the plugin pack into a disposable profile end to end (the manifest parses and the CLI wrapper is unit-tested; the install path was not run against npm in this session because it mutates a real profile's dependency tree).
 - Restoring windows after a full restart with more than one connection open (the single-connection restore above is the one measured case; the two-profile run started from seeded records, not from a previous run's geometry).
 - Cross-instance cookie-replay attempts (isolation is structural and observed on disk, not attacked).
+
+Two gaps that used to be on this list are now closed, with the evidence below: a real TLS failure, and a real plugin install from npm.
 
 ## Re-verification after a 33-day gap (2026-11-28)
 
@@ -102,4 +102,28 @@ Two findings from the re-run:
 2. **Dependency drift is maintenance, not breakage.** `npm outdated` reports newer in-range versions (`@tauri-apps/api` 2.13.0, `@tauri-apps/cli` 2.12.6, `@types/react` 19.3.3, `vite` 7.3.8) and newer majors (`vite` 8, `vitest` 5, `@vitejs/plugin-react` 6, `typescript` 7). Nothing was upgraded: every gate above is green on the pinned tree, and a month-old app should not take four major bumps without a reason. This is recorded so the next maintainer knows the drift is measured, not overlooked.
 
 The branch was also renamed `master` → `main`, because `.github/workflows/ci.yml` triggers on `main` and would otherwise never have run.
+
+## Closing two gaps with real counterparts (2026-11-28)
+
+### A real untrusted certificate is classified as `tlsError`
+
+Test: `probe::tests::a_self_signed_certificate_is_reported_as_a_tls_error`. It starts `src-tauri/tests/fixtures/https_selfsigned.mjs` — a Node HTTPS server holding `src-tauri/tests/fixtures/selfsigned.pfx`, a throwaway certificate created with `New-SelfSignedCertificate` and deleted from the store afterwards. The server answers `200` with a body that would classify as `connected`, so only the certificate can make the probe fail.
+
+Result: `probe()` returns `HealthState::TlsError` against `https://127.0.0.1:<port>/`. Where `node` is not on `PATH` the test prints that it skipped instead of passing silently. This is no longer a string-matching unit test on an error message: the app really does refuse a certificate it cannot verify, and says so.
+
+### A real plugin install from npm round-trips
+
+Test: `packs::tests::pack_install_round_trips_against_npm`, `#[ignore]`d because it needs network and pnpm (`cargo test -- --ignored pack_install_round_trips_against_npm`). It builds a **throwaway `DSH_HOME`** in `%TEMP%`, writes a managed profile exactly as `profiles::create` does, and then calls the real `install()` and `remove()`.
+
+**It found a blocking defect on the first run.** `install()` called `dsh plugin --profile <p> add <name>@<version>`, and pnpm refused every time with:
+
+```
+ERR_PNPM_ADDING_TO_ROOT  Running this command will add the dependency to the workspace root,
+which might not be what you want … run this command again with the -w flag
+```
+
+Every DSH profile carries a `pnpm-workspace.yaml` (`packages: ['.']`), so the profile *is* a pnpm workspace root and a root dependency change needs `-w`. The same failure reproduces with the upstream CLI alone (`dsh plugin --profile trial add dsh-notify-me@1.14.2` in a fresh `DSH_HOME`), so it is a property of the upstream tool contract, not of this wrapper. Fixed by passing `-w` for both `add` and `remove`; with the flag the install succeeds (`+ dsh-notify-me 1.14.2`), DSH appends the plugin to the profile bundles itself, and `remove` takes it back out of `package.json`.
+
+Measured: install 0.98 s, the test round trip 3.76 s, `package.json` inspected before and after each direction. The `#[ignore]` keeps `cargo test` offline and fast; the test is the record that this path works, and it is the reason a broken pack install cannot ship again.
+
 

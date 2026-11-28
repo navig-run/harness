@@ -4,6 +4,10 @@ All notable changes to NAVIG Harness are documented here. The format follows [Ke
 
 ## [Unreleased]
 
+### Fixed
+
+- **Plugin pack installs never worked.** `install()`/`remove()` ran `dsh plugin --profile <p> add <name>@<version>`, and pnpm rejected every run with `ERR_PNPM_ADDING_TO_ROOT`, because a DSH profile is a pnpm workspace root (`pnpm-workspace.yaml` → `packages: ['.']`). Both directions now pass `-w`; a real install into a throwaway `DSH_HOME` verifies the dependency lands in `package.json` and `remove` takes it back out.
+
 ### Changed
 
 - Renamed the default branch `master` → `main`, so `.github/workflows/ci.yml` (which triggers on `main`) actually runs.
@@ -11,7 +15,8 @@ All notable changes to NAVIG Harness are documented here. The format follows [Ke
 
 ### Verified
 
-- Full gate re-run on 2026-11-28 after a 33-day gap, on an unchanged tree and the same installed DSH `0.2.0-rc.2`: `tsc` clean, 18 frontend tests, 43 Rust tests, `cargo fmt`/`clippy` clean, release build 2m 55s, installer 2,285,747 bytes, and a launch smoke test that spawned `--profile web --port 18400` and restored an authenticated window. Recorded in `docs/VERIFICATION.md`.
+- Full gate re-run on 2026-11-28 after a 33-day gap, on an unchanged tree and the same installed DSH `0.2.0-rc.2`: `tsc` clean, 18 frontend tests, 44 Rust tests (1 ignored, network-bound), `cargo fmt`/`clippy` clean, release build 2m 55s, installer 2,285,747 bytes, and a launch smoke test that spawned `--profile web --port 18400` and restored an authenticated window. Recorded in `docs/VERIFICATION.md`.
+- Two former gaps are now covered by real counterparts instead of inspection: an unpinned certificate served from a real HTTPS fixture is classified `tlsError`, and a real npm plugin install round trip runs against a disposable `DSH_HOME`.
 - Dependency drift measured with `npm outdated` and deliberately not applied (in-range patch bumps plus four major versions available).
 
 ## [0.1.0] — 2026-10-26

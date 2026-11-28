@@ -385,11 +385,16 @@ fn verify_declared(profile: &str, name: &str, expected_present: bool) -> Result<
 }
 
 /// Install one manifest entry into a managed profile.
+///
+/// `-w` is not optional. Every DSH profile carries a `pnpm-workspace.yaml` (`packages: ['.']`), so it
+/// *is* a pnpm workspace root, and pnpm refuses a dependency change to a workspace root without
+/// `-w`/`--workspace-root` (`ERR_PNPM_ADDING_TO_ROOT`). Measured against the installed CLI on
+/// 2026-11-28: without the flag the plugin command exits non-zero and nothing is installed.
 pub fn install(profile: &str, name: &str) -> Result<PackActionResult, String> {
     let profile = require_managed(profile)?;
     let entry = entry(name)?;
     let spec = format!("{}@{}", entry.name, entry.version);
-    let log = run_plugin_cli(&profile, &["add", spec.as_str()])?;
+    let log = run_plugin_cli(&profile, &["add", "-w", spec.as_str()])?;
     verify_declared(&profile, &entry.name, true)?;
     Ok(PackActionResult {
         name: entry.name,
@@ -402,7 +407,7 @@ pub fn install(profile: &str, name: &str) -> Result<PackActionResult, String> {
 pub fn remove(profile: &str, name: &str) -> Result<PackActionResult, String> {
     let profile = require_managed(profile)?;
     let entry = entry(name)?;
-    let log = run_plugin_cli(&profile, &["remove", entry.name.as_str()])?;
+    let log = run_plugin_cli(&profile, &["remove", "-w", entry.name.as_str()])?;
     verify_declared(&profile, &entry.name, false)?;
     Ok(PackActionResult {
         name: entry.name,
@@ -542,5 +547,71 @@ mod tests {
         assert!(!overview.managed_profile);
         assert_eq!(overview.warnings.len(), 1);
         let _ = fs::remove_dir_all(&home);
+    }
+
+    /// The one path that cannot run in the ordinary suite: it asks npm for a real plugin, which needs
+    /// network access and a minute of pnpm work. It runs against a **throwaway `DSH_HOME`**, so the
+    /// operator's real profile tree is never touched, and it is `#[ignore]`d so a normal `cargo test`
+    /// stays offline and fast.
+    ///
+    /// Run it with: `cargo test -- --ignored pack_install_round_trips_against_npm`
+    #[test]
+    #[ignore = "installs a real plugin from npm into a temporary DSH_HOME"]
+    fn pack_install_round_trips_against_npm() {
+        let home = std::env::temp_dir().join(format!("navh-pack-e2e-{}", uuid::Uuid::new_v4()));
+        let profile = "navig-harness-packcheck";
+        let profile_dir = home.join("profiles").join(profile);
+        fs::create_dir_all(&profile_dir).unwrap();
+        fs::write(
+            profile_dir.join("package.json"),
+            format!(
+                r#"{{"name":"dsh-profile-{profile}","private":true,"dependencies":{{}},"dsh":{{"profile":{{"bundles":["@deepseek-ai/dsh-base","@deepseek-ai/dsh-web-app"]}}}}}}"#
+            ),
+        )
+        .unwrap();
+        fs::write(profile_dir.join("cordis.patch.yml"), "[]\n").unwrap();
+        // The same content `profiles::create` writes: the profile is a pnpm workspace of itself.
+        fs::write(
+            profile_dir.join("pnpm-workspace.yaml"),
+            "packages:\n  - .\n\nnodeLinker: hoisted\nautoInstallPeers: false\n",
+        )
+        .unwrap();
+
+        let previous = std::env::var_os("DSH_HOME");
+        std::env::set_var("DSH_HOME", &home);
+
+        let result = (|| -> Result<(), String> {
+            let overview = overview(profile, Some("0.2.0-rc.2"))?;
+            assert!(overview.managed_profile);
+            assert!(!overview.entries.is_empty());
+
+            let name = "dsh-notify-me";
+            let installed = install(profile, name)?;
+            assert!(installed.installed);
+            let declared = declared_dependencies(&profile_dir).0;
+            assert!(
+                declared.contains_key(name),
+                "package.json must declare {name} after install, got {declared:?}"
+            );
+
+            let removed = remove(profile, name)?;
+            assert!(!removed.installed);
+            let after = declared_dependencies(&profile_dir).0;
+            assert!(
+                !after.contains_key(name),
+                "package.json must not declare {name} after removal, got {after:?}"
+            );
+            Ok(())
+        })();
+
+        match previous {
+            Some(value) => std::env::set_var("DSH_HOME", value),
+            None => std::env::remove_var("DSH_HOME"),
+        }
+        let _ = fs::remove_dir_all(&home);
+
+        if let Err(error) = result {
+            panic!("pack install round trip failed: {error}");
+        }
     }
 }

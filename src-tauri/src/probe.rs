@@ -268,4 +268,59 @@ mod tests {
             );
         }
     }
+
+    /// A real expired/untrusted certificate must read as `tlsError`, never as "offline" and never as
+    /// "connected". The fixture is a throwaway self-signed certificate; the server answers with a
+    /// body that would classify as `connected` if the certificate were accepted, so only TLS can
+    /// make this assertion fail.
+    ///
+    /// Requires `node` on PATH. Where Node is missing the test prints why it did nothing, rather
+    /// than passing silently as if it had verified anything.
+    #[test]
+    fn a_self_signed_certificate_is_reported_as_a_tls_error() {
+        use std::io::{BufRead, BufReader};
+        use std::process::{Command, Stdio};
+
+        if Command::new("node").arg("--version").output().is_err() {
+            eprintln!("skipping: node is not on PATH, so the TLS fixture cannot be served");
+            return;
+        }
+
+        let script = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests")
+            .join("fixtures")
+            .join("https_selfsigned.mjs");
+        assert!(script.exists(), "fixture missing: {}", script.display());
+
+        let mut child = Command::new("node")
+            .arg(&script)
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+            .expect("node must start the TLS fixture");
+
+        let stdout = child.stdout.take().expect("stdout is piped");
+        let mut line = String::new();
+        BufReader::new(stdout)
+            .read_line(&mut line)
+            .expect("the fixture prints its port");
+        let port: u16 = line
+            .trim()
+            .strip_prefix("listening ")
+            .and_then(|value| value.parse().ok())
+            .unwrap_or_else(|| panic!("unexpected fixture output: {line:?}"));
+
+        let url = Url::parse(&format!("https://127.0.0.1:{port}/")).unwrap();
+        let status = probe(&url, None, 4_000);
+        let _ = child.kill();
+        let _ = child.wait();
+
+        assert_eq!(
+            status.state,
+            HealthState::TlsError,
+            "a self-signed endpoint must be a TLS error, got {:?}: {:?}",
+            status.state,
+            status.detail
+        );
+    }
 }
