@@ -177,3 +177,21 @@ The earlier restore run had one recorded window, which left "does multi-window r
 Evidence: `artifacts/verification/restore-two-windows-web.png` and `artifacts/verification/restore-two-windows-navig.png`. Note the red "Failed to load history … written by a newer harness" text inside the `navig` window: that is DSH refusing to open a session log created by a newer DSH build, which is the upstream engine's own message and has nothing to do with this app.
 
 Both children were stopped afterwards with their tree (`taskkill /PID … /T /F`) and the machine left with no `navig-harness` and no DSH node processes running.
+
+## Profiles view: unstartable rows now say why (2026-11-28)
+
+An operator testing the published build reported that every profile row offered a **Start** button, so a
+profile with no web surface (`acp`, `dsh-tui`, `headless`, `sdk`) and the Electron-managed `desktop` profile
+looked startable. The backend already refused them; the view did not say so. Measured with a verification
+build (own app identifier, so it could run beside the operator's instance) captured in
+`artifacts/verification/profiles-view-fixed.png`:
+
+- Disabled Start buttons drop to 30 % opacity with the muted border and label, so they no longer read as a
+  dimmed live action, and each carries its reason on a wrapping span — a disabled `<button>` swallows
+  pointer events, so a tooltip on the button itself would never show.
+- A profile that is already running offers **Open window** instead of Start; the connections detail button
+  reads **Open window** for a running connection, because it focuses the existing window.
+- The panel states which CLI is used and why a newer DSH Desktop writes session logs this version refuses
+  ("written by a newer harness"), with `NAVIG_HARNESS_DSH_BIN` / a separate `DSH_HOME` as the remedy.
+- The empty Packs view links straight to Profiles instead of only naming it.
+- Section titles were flex-aligned after the same capture showed `PROFILES11 DISCOVERED` glued together.

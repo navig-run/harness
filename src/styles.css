@@ -347,11 +347,26 @@ button {
   border-bottom: 0;
 }
 .section__title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   margin: 0 0 10px;
   color: var(--text-3);
   font: 600 10px/1 var(--sans);
   letter-spacing: 0.09em;
   text-transform: uppercase;
+}
+
+/* The muted count inside a section title sits after the label, never glued to it. */
+.section__title > .muted {
+  color: var(--text-2);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+
+/* Trailing controls push to the far end of the title row. */
+.section__title > .btn {
+  margin-left: auto;
 }
 
 .kv {
