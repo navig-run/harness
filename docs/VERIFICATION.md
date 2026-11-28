@@ -144,3 +144,20 @@ After the pack-install fix and the TLS test landed (`6815d5a`), the release buil
 | SHA-256 | `1a89e5096c3d8d9e9a5abf28679cd47c6ba803e01ae4cb388c19fb19bc001696` |
 
 The earlier hash (`51F6DFD0…`) belongs to the pre-fix build and is superseded: a binary that cannot install a plugin from its own pack is not the artifact to publish.
+
+## The installer was actually installed (2026-11-28)
+
+Building an installer is not the same as having one that installs. Measured round trip of the artifact above on this machine:
+
+| Step | Observed |
+|---|---|
+| `"NAVIG Harness_0.1.0_x64-setup.exe" /S` | exit code **0**, no prompt |
+| Installed files | `%LOCALAPPDATA%\NAVIG Harness\navig-harness.exe` (6,073,344 bytes) + `uninstall.exe` |
+| Start menu | `…\Start Menu\Programs\NAVIG Harness.lnk` |
+| Add/Remove Programs | `NAVIG Harness` **0.1.0** with `UninstallString` → `%LOCALAPPDATA%\NAVIG Harness\uninstall.exe` |
+| Launch from the installed path | app started (pid 32552), spawned its own DSH child, windows `NAVIG Harness` and `web — NAVIG Harness` |
+| `uninstall.exe /S` | exit 0; the install directory is gone and the `NAVIG Harness` uninstall entry no longer resolves |
+
+`installMode` is `currentUser`, so nothing was written to a system location and no elevation was involved. The app's data directory (`%APPDATA%\run.navig.harness`) is intentionally left in place by the uninstaller; that is where connections and sessions live, and removing a program must not delete a user's registry of DSH instances.
+
+One cosmetic observation from the window enumeration: a helper window titled `run.navig.harness-siw` is created by the single-instance plugin. It is not shown to the user in normal use (the manager and DSH windows are the visible pair), and it is listed here rather than hidden because "there is an extra hidden window" is a fact about the app, not a defect to omit.

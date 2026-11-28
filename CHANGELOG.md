@@ -51,3 +51,7 @@ First functional release. Windows x64, Tauri v2, DSH `0.2.0-rc.2` verified.
 - A fresh WebView2 jar cannot authenticate to an already-running DSH without that instance's login URL — an upstream constraint, documented rather than worked around.
 - Connection export/import is not implemented.
 - Transitive licence scan (`cargo-deny`) is not part of CI.
+
+### Verified beyond the build
+
+- The NSIS installer was installed silently (`/S`), launched from its installed path (it started and opened its managed DSH window), and uninstalled silently (`uninstall.exe /S`). Install directory, Start-menu shortcut and Add/Remove entry all appeared and disappeared as expected. Recorded in `docs/VERIFICATION.md`.
