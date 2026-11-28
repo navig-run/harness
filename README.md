@@ -54,7 +54,7 @@ Download the NSIS installer from the releases page and run it. It installs per-u
 
 Requirements for the features that manage DSH:
 
-- Node.js and the `@deepseek-ai/dsh` CLI installed (`npm i -g @deepseek-ai/dsh`).
+- Node.js and the `@deepseek-ai/dsh` CLI installed (`npm i -g @deepseek-ai/dsh`). The build is developed on Node 24.11.1; CI runs Node 22.
 - At least one web-capable DSH profile. `dsh plugin --profile web …` or the stock `web` profile both work.
 
 NAVIG Harness finds the CLI in this order: `NAVIG_HARNESS_DSH_BIN`, the directory of the Node executable on `PATH`, `%APPDATA%\npm`, `%ProgramFiles%\nodejs`, `C:\Program Files\nvm4w\nodejs`. The Settings view shows which binary was found and which `$DSH_HOME` is in use.

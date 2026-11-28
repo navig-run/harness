@@ -243,7 +243,7 @@ export function ConnectionForm({
             checked={autoConnect}
             onChange={(event) => setAutoConnect(event.target.checked)}
           />
-          Start this connection when the app opens
+          Start this profile when its window is restored
         </label>
         <label className="check">
           <input

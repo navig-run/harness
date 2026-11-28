@@ -2,6 +2,18 @@
 
 All notable changes to NAVIG Harness are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning.
 
+## [Unreleased]
+
+### Changed
+
+- Renamed the default branch `master` → `main`, so `.github/workflows/ci.yml` (which triggers on `main`) actually runs.
+- The "auto connect" checkbox now reads "Start this profile when its window is restored". It previously said "when the app opens", which overstated the behaviour: `lib.rs` only launches an owned profile while restoring a recorded window.
+
+### Verified
+
+- Full gate re-run on 2026-11-28 after a 33-day gap, on an unchanged tree and the same installed DSH `0.2.0-rc.2`: `tsc` clean, 18 frontend tests, 43 Rust tests, `cargo fmt`/`clippy` clean, release build 2m 55s, installer 2,285,747 bytes, and a launch smoke test that spawned `--profile web --port 18400` and restored an authenticated window. Recorded in `docs/VERIFICATION.md`.
+- Dependency drift measured with `npm outdated` and deliberately not applied (in-range patch bumps plus four major versions available).
+
 ## [0.1.0] — 2026-10-26
 
 First functional release. Windows x64, Tauri v2, DSH `0.2.0-rc.2` verified.

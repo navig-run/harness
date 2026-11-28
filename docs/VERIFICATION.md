@@ -79,3 +79,27 @@ These were **not** executed, and are recorded as gaps rather than assumed:
 - Installing the plugin pack into a disposable profile end to end (the manifest parses and the CLI wrapper is unit-tested; the install path was not run against npm in this session because it mutates a real profile's dependency tree).
 - Restoring windows after a full restart with more than one connection open (the single-connection restore above is the one measured case; the two-profile run started from seeded records, not from a previous run's geometry).
 - Cross-instance cookie-replay attempts (isolation is structural and observed on disk, not attacked).
+
+## Re-verification after a 33-day gap (2026-11-28)
+
+The tree was untouched between 2026-10-26 and 2026-11-28 (three commits, clean working tree, no remotes). Everything below was re-run on the same machine on 2026-11-28, against the same installed DeepSeek Harness `0.2.0-rc.2` — the runtime did not move, so the pack's `dshRange` (`>=0.2.0-rc.2, <0.3.0-0`) still describes the machine truthfully. Toolchain: Node `v24.11.1`, npm `11.6.2`, rustc/cargo `1.94.0`.
+
+| Check | Result |
+|---|---|
+| `npm run typecheck` | clean |
+| `npx vitest run` | **18 passed** (2 files) |
+| `npm run build` | `index-*.css` 13.23 kB, `index-*.js` 277.68 kB (84.49 kB gzip) |
+| `cargo fmt --check` | clean |
+| `cargo clippy --all-targets -- -D warnings` | clean |
+| `cargo test` | **43 passed**, 0 failed |
+| `npm run tauri build` | release profile **2m 55s**; `NAVIG Harness_0.1.0_x64-setup.exe` **2,285,747 bytes** (2.18 MiB) |
+
+Launch smoke test of that fresh build: one `navig-harness.exe` (pid 19896) and one child `node …bin.js --profile web --no-open --port 18400 --host 127.0.0.1` (pid 37424) listening on `127.0.0.1:18400`; windows `NAVIG Harness` and `web — NAVIG Harness`; the manager reported `running`, `connected`, "Started and owned by NAVIG Harness.", the launch line and `token=***` in the redacted log. Evidence: `artifacts/verification/reverify-manager.png`, `artifacts/verification/reverify-dsh.png`.
+
+Two findings from the re-run:
+
+1. **`autoConnect` only acts when a window is being restored.** `lib.rs` restores recorded windows and, for a `LocalManaged` record whose connection has `autoConnect`, launches the profile; a connection with no recorded window is not started at app open. The form label said "Start this connection when the app opens", which overstated it, and is now "Start this profile when its window is restored" — matching `docs/USER-GUIDE.md`.
+2. **Dependency drift is maintenance, not breakage.** `npm outdated` reports newer in-range versions (`@tauri-apps/api` 2.13.0, `@tauri-apps/cli` 2.12.6, `@types/react` 19.3.3, `vite` 7.3.8) and newer majors (`vite` 8, `vitest` 5, `@vitejs/plugin-react` 6, `typescript` 7). Nothing was upgraded: every gate above is green on the pinned tree, and a month-old app should not take four major bumps without a reason. This is recorded so the next maintainer knows the drift is measured, not overlooked.
+
+The branch was also renamed `master` → `main`, because `.github/workflows/ci.yml` triggers on `main` and would otherwise never have run.
+
