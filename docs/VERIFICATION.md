@@ -74,11 +74,11 @@ Defect found by that last step and fixed: the palette rows ran title and subtitl
 
 These were **not** executed, and are recorded as gaps rather than assumed:
 
-- Attaching to an independently running remote DSH instance over HTTPS (no remote was provisioned for this build).
-- Restoring windows after a full restart with more than one connection open (the single-connection restore above is the one measured case; the two-profile run started from seeded records, not from a previous run's geometry).
+- Attaching to an independently running remote DSH instance over HTTPS (no remote was provisioned for this build; classification is unit-tested and the TLS path is proven against a real certificate, but no live remote DSH was ever attached).
 - Cross-instance cookie-replay attempts (isolation is structural and observed on disk, not attacked).
+- Clicking "Install" for a pack entry inside the Packs view. The install path itself is proven end to end against npm (`packs::tests::pack_install_round_trips_against_npm`), and the view renders the same command's DTOs, but the button was not pressed in a running window.
 
-Two gaps that used to be on this list are now closed, with the evidence below: a real TLS failure, and a real plugin install from npm.
+Gaps that used to be on this list and are now closed, each with evidence further down this page: a real TLS failure, a real plugin install from npm, restoring multiple windows after a restart, and installing/launching/uninstalling the packaged installer.
 
 ## Re-verification after a 33-day gap (2026-11-28)
 
