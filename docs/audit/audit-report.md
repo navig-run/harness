@@ -8,7 +8,7 @@ ecosystem, and the licences/publication surface. Everything below was read from 
 
 | Source | Location | Version / state |
 | --- | --- | --- |
-| DSH Switch prototype | `C:\Users\subdose\.navig\spaces\homelab-space\repos\dsh-switch` | 0.1.0, vanilla JS frontend, 284 lines Rust; untracked inside the `homelab-space` repo (branch `master`, **no remotes**, no history of its own) |
+| DSH Switch prototype | `%USERPROFILE%\.navig\spaces\homelab-space\repos\dsh-switch` | 0.1.0, vanilla JS frontend, 284 lines Rust; untracked inside the `homelab-space` repo (branch `master`, **no remotes**, no history of its own) |
 | DeepSeek Harness CLI | `C:\Program Files\nvm4w\nodejs\node_modules\@deepseek-ai\dsh` | `@deepseek-ai/dsh` **0.2.0-rc.2**, MIT |
 | DSH web app | `…\@deepseek-ai\dsh-web-app` | 0.2.0-rc.2, MIT |
 | DSH browser auth | `…\@deepseek-ai\dsh-client-connection\lib\index.js` | 0.2.0-rc.2 |

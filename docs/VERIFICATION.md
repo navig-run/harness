@@ -96,7 +96,7 @@ The tree was untouched between 2026-10-26 and 2026-11-28 (three commits, clean w
 
 Launch smoke test of that fresh build: one `navig-harness.exe` (pid 19896) and one child `node …bin.js --profile web --no-open --port 18400 --host 127.0.0.1` (pid 37424) listening on `127.0.0.1:18400`; windows `NAVIG Harness` and `web — NAVIG Harness`; the manager reported `running`, `connected`, "Started and owned by NAVIG Harness.", the launch line and `token=***` in the redacted log. Evidence: `artifacts/verification/reverify-manager.png`, `artifacts/verification/reverify-dsh.png`.
 
-The Settings view was captured on the final build as well (`artifacts/verification/settings-view.png`): lifecycle toggles, the two timing fields with their bounds, the global hotkey, the default-connection select, and the Diagnostics block reading real values from the running app (`NAVIG Harness 0.1.0`, data directory `C:\Users\subdose\AppData\Roaming\run.navig.harness`, DSH home `C:\Users\subdose\.dsh`, profiles path, DSH runtime `0.2.0-rc.2` with its `…\dsh\lib\bin.js` path, and the supervised connection id) plus "No startup warnings were recorded."
+The Settings view was captured on the final build as well (`artifacts/verification/settings-view.png`): lifecycle toggles, the two timing fields with their bounds, the global hotkey, the default-connection select, and the Diagnostics block reading real values from the running app (`NAVIG Harness 0.1.0`, data directory `%USERPROFILE%\AppData\Roaming\run.navig.harness`, DSH home `%USERPROFILE%\.dsh`, profiles path, DSH runtime `0.2.0-rc.2` with its `…\dsh\lib\bin.js` path, and the supervised connection id) plus "No startup warnings were recorded."
 
 Two findings from the re-run:
 
